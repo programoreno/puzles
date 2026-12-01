@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Puzles</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❓</text></svg>">
+  <style>
+    :root {
+      --paper: #f1e2b8;
+      --paper2: #e4cf9a;
+      --ink: #3a2412;
+      --brown: #6b3f1d;
+      --gold: #c8962e;
+      --red: #a3281e
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background: radial-gradient(ellipse at center, var(--paper) 0%, var(--paper2) 100%);
+      display: flex;
+      justify-content: center;
+      padding: 24px
+    }
+
+    main {
+      width: 100%;
+      max-width: 640px;
+      text-align: center
+    }
+
+    h1 {
+      font-size: 2.4rem;
+      margin: .4em 0 .1em;
+      color: var(--brown);
+      letter-spacing: .05em;
+      text-shadow: 1px 1px 0 var(--gold)
+    }
+
+    .sub {
+      font-style: italic;
+      margin-bottom: 1.6em
+    }
+
+    .frame {
+      border: 4px double var(--brown);
+      border-radius: 14px;
+      padding: 22px;
+      background: rgba(255, 248, 225, .55)
+    }
+
+    .menu {
+      display: grid;
+      gap: 14px;
+      margin-top: 20px
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      font: inherit;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #fff3d6;
+      background: linear-gradient(#8a5528, var(--brown));
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform .1s
+    }
+
+    .btn:hover {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--ink)
+    }
+
+    .btn.final {
+      background: linear-gradient(#c23a2d, var(--red))
+    }
+
+    .view {
+      display: none
+    }
+
+    .view.active {
+      display: block
+    }
+
+    .back {
+      background: none;
+      border: none;
+      font: inherit;
+      color: var(--brown);
+      text-decoration: underline;
+      cursor: pointer;
+      margin-top: 14px
+    }
+
+    /* Cuadrados de contraseña */
+    .code {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 10px 0 24px
+    }
+
+    .code input {
+      width: clamp(52px, 17vw, 76px);
+      aspect-ratio: 1;
+      font: inherit;
+      font-size: 2rem;
+      font-weight: bold;
+      text-align: center;
+      border: 3px solid var(--brown);
+      border-radius: 10px;
+      background: #fffaf0;
+      color: var(--ink);
+      padding: 0;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s
+    }
+
+    .code input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(200, 150, 46, .4)
+    }
+
+    .code.wrong input {
+      border-color: var(--red);
+      background: #ffe3dd
+    }
+
+    .shake {
+      animation: shake .55s cubic-bezier(.36, .07, .19, .97)
+    }
+
+    @keyframes shake {
+
+      10%,
+      90% {
+        transform: translateX(-4px)
+      }
+
+      20%,
+      80% {
+        transform: translateX(8px)
+      }
+
+      30%,
+      50%,
+      70% {
+        transform: translateX(-14px)
+      }
+
+      40%,
+      60% {
+        transform: translateX(14px)
+      }
+    }
+
+    /* Resultado correcto */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 10, 4, .92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      flex-direction: column;
+      padding: 16px;
+      gap: 24px
+    }
+
+    #overlay.show {
+      display: flex
+    }
+
+    .stamp {
+      font-size: clamp(2.4rem, 10vw, 4.5rem);
+      font-weight: bold;
+      color: var(--red);
+      border: 6px solid var(--red);
+      padding: .1em .4em;
+      border-radius: 12px;
+      transform: rotate(-8deg);
+      background: var(--paper);
+      animation: stamp .7s cubic-bezier(.2, 1.6, .4, 1) both
+    }
+
+    @keyframes stamp {
+      from {
+        transform: rotate(-8deg) scale(4);
+        opacity: 0
+      }
+
+      to {
+        transform: rotate(-8deg) scale(1);
+        opacity: 1
+      }
+    }
+
+    .stamp.small {
+      font-size: clamp(1.4rem, 6vw, 2rem);
+      animation: none;
+      transform: rotate(-4deg)
+    }
+
+    .textbox {
+      display: none;
+      width: min(92vw, 560px);
+      padding: 28px;
+      border: 6px solid var(--gold);
+      outline: 3px solid var(--ink);
+      border-radius: 6px;
+      background: var(--paper);
+      font-size: clamp(1.1rem, 4vw, 1.4rem);
+      line-height: 1.6;
+      text-align: center;
+      white-space: pre-line;
+      box-shadow: 0 0 40px rgba(200, 150, 46, .5)
+    }
+
+    .textbox.show {
+      display: block;
+      animation: fade 1.2s both
+    }
+
+    @keyframes fade {
+      from {
+        opacity: 0;
+        transform: translateY(14px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    #next {
+      display: none;
+      width: auto;
+      padding: 14px 34px
+    }
+
+    #next.show {
+      display: block;
+      animation: fade 1s both
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <section id="home" class="view active">
+      <h1>Puzles</h1>
+      <div class="sub">¿Serás capaz de resolverlos todos?</div>
+      <div class="frame">
+        <div class="menu">
+          <a class="btn" href="#puzle1">Puzle 1</a>
+          <a class="btn" href="#puzle2">Puzle 2</a>
+          <a class="btn" href="#puzle3">Puzle 3</a>
+          <a class="btn final" href="#final">Puzle Final</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="puzzle" class="view">
+      <h1 id="ptitle"></h1>
+      <div class="sub">Introduce la contraseña</div>
+      <div class="frame">
+        <div class="code" id="code">
+          <input maxlength="1" autocomplete="off" aria-label="Carácter 1">
+          <input maxlength="1" autocomplete="off" aria-label="Carácter 2">
+          <input maxlength="1" autocomplete="off" aria-label="Carácter 3">
+          <input maxlength="1" autocomplete="off" aria-label="Carácter 4">
+        </div>
+        <button class="btn" id="go">Comprobar</button>
+      </div>
+      <button class="back" onclick="location.hash=''">← Volver al inicio</button>
+    </section>
+  </main>
+
+  <div id="overlay">
+    <div class="stamp" id="stamp">¡Correcto!</div>
+    <div class="textbox" id="textbox"></div>
+    <button class="btn" id="next">Volver al inicio</button>
+  </div>
+
+  <script>
+    /* ============ CONFIGURACIÓN (edita aquí) ============ */
+    const FORMSPREE_ID = "mljbqjyw"; // p. ej. "xyzabcde" (de https://formspree.io/f/xyzabcde)
+    const PUZZLES = {
+      puzle1: { title: "Puzle 1", password: "0001", text: "Texto que verá quien resuelva el Puzle 1." },
+      puzle2: { title: "Puzle 2", password: "0002", text: "Texto que verá quien resuelva el Puzle 2." },
+      puzle3: { title: "Puzle 3", password: "0901", text: "Texto que verá quien resuelva el Puzle 3." },
+      final: { title: "Puzle Final", password: "4172", text: "Texto que verá quien resuelva el Puzle Final." }
+    };
+    /* ====================================================== */
+
+    const $ = id => document.getElementById(id);
+    const boxes = [...document.querySelectorAll("#code input")];
+    let current = null;
+
+    function route() {
+      const key = location.hash.slice(1);
+      current = PUZZLES[key] ? key : null;
+      $("home").classList.toggle("active", !current);
+      $("puzzle").classList.toggle("active", !!current);
+      if (current) { $("ptitle").textContent = PUZZLES[current].title; clearBoxes(); }
+    }
+    addEventListener("hashchange", route); route();
+
+    function clearBoxes() { boxes.forEach(b => b.value = ""); $("code").classList.remove("wrong"); boxes[0].focus(); }
+
+    boxes.forEach((b, i) => {
+      b.addEventListener("input", () => {
+        $("code").classList.remove("wrong");
+        b.value = b.value.slice(-1);
+        if (b.value && i < boxes.length - 1) boxes[i + 1].focus();
+      });
+      b.addEventListener("keydown", e => {
+        if (e.key === "Backspace" && !b.value && i > 0) { boxes[i - 1].focus(); boxes[i - 1].value = ""; }
+        else if (e.key === "ArrowLeft" && i > 0) boxes[i - 1].focus();
+        else if (e.key === "ArrowRight" && i < boxes.length - 1) boxes[i + 1].focus();
+        else if (e.key === "Enter") check();
+      });
+      b.addEventListener("focus", () => b.select());
+      b.addEventListener("paste", e => {
+        e.preventDefault();
+        const t = (e.clipboardData.getData("text") || "").trim().slice(0, boxes.length);
+        [...t].forEach((c, n) => boxes[n].value = c);
+        boxes[Math.min(t.length, boxes.length - 1)].focus();
+      });
+    });
+    $("go").onclick = check;
+
+    function check() {
+      if (!current) return;
+      const attempt = boxes.map(b => b.value).join("");
+      if (attempt === PUZZLES[current].password) {
+        success(current);
+      } else {
+        const c = $("code");
+        c.classList.add("wrong");
+        c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake");
+        if (navigator.vibrate) navigator.vibrate(200);
+        setTimeout(() => { c.classList.remove("wrong", "shake"); clearBoxes(); }, 700);
+      }
+    }
+
+    function success(key) {
+      sendEmail(key);
+      const ov = $("overlay"), st = $("stamp"), tb = $("textbox"), nx = $("next");
+      tb.classList.remove("show"); nx.classList.remove("show");
+      st.classList.remove("small"); st.style.animation = "none"; void st.offsetWidth; st.style.animation = "";
+      tb.textContent = PUZZLES[key].text;
+      ov.classList.add("show");
+      setTimeout(() => { st.classList.add("small"); tb.classList.add("show"); }, 1600);
+      setTimeout(() => nx.classList.add("show"), 2800);
+    }
+    $("next").onclick = () => { $("overlay").classList.remove("show"); location.hash = ""; };
+
+    async function sendEmail(key) {
+      try {
+        await fetch("https://formspree.io/f/" + FORMSPREE_ID, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({
+            puzle: PUZZLES[key].title,
+            mensaje: "¡Han resuelto el " + PUZZLES[key].title + "!",
+            fecha: new Date().toLocaleString("es-ES")
+          })
+        });
+      } catch (e) { console.error("Error enviando a Formspree", e); }
+    }
+  </script>
+</body>
+
+</html>
